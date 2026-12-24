@@ -1,0 +1,22 @@
+# 10분마다 서버에 지금 게임 주소를 물어보고, 바뀌었으면 address.txt를 고친다
+name: address
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          host=$(curl -sf --max-time 20 http://tomato-shelter.duckdns.org:8443/address | jq -r .hostname || true)
+          if echo "$host" | grep -Eq '^[a-z0-9-]+\.trycloudflare\.com$' && [ "$host" != "$(cat address.txt)" ]; then
+            echo "$host" > address.txt
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git commit -am "게임 주소 갱신"
+            git push
+          fi

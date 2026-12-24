@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>토마토 쉘터</title>
+<link rel="icon" href="tomato.png">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; background: #11171b; color: #f3eee3; font-family: Pretendard, 'Malgun Gothic', system-ui, sans-serif; text-align: center; }
+  img { width: 64px; height: 64px; image-rendering: pixelated; }
+  h1 { margin: 0; font-size: 22px; }
+  p { margin: 0; color: #a9b1b5; font-size: 15px; }
+  a { margin-top: 8px; padding: 13px 26px; border-radius: 12px; background: #f3eee3; color: #11171b; font-weight: 700; text-decoration: none; }
+</style>
+</head>
+<body>
+<img src="tomato.png" alt="">
+<h1>토마토 쉘터</h1>
+<p id="state">게임으로 들어가고 있어요.</p>
+<a id="go" href="http://tomato-shelter.duckdns.org:8443/">바로 들어가기</a>
+<script>
+// 게임 주소는 서버를 다시 켜면 바뀐다. 고정 주소인 이 페이지가 지금 주소를 찾아 보내 준다.
+const LIST = 'https://raw.githubusercontent.com/ging0119/tomato-shelter-play/main/address.txt';
+const SERVER = 'http://tomato-shelter.duckdns.org:8443/';   // 서버가 직접 지금 주소로 넘겨 준다
+const SHAPE = /^[a-z0-9-]+\.trycloudflare\.com$/;
+
+const read = async (url) => {
+  const text = await (await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(4000) })).text();
+  return text.trim();
+};
+
+// 그림 하나가 열리면 살아 있는 주소다
+const alive = (host) => new Promise((resolve) => {
+  const image = new Image();
+  const timer = setTimeout(() => resolve(false), 6000);
+  image.onload = () => { clearTimeout(timer); resolve(true); };
+  image.onerror = () => { clearTimeout(timer); resolve(false); };
+  image.src = `https://${host}/static/img/ui/tomato.png?${Date.now()}`;
+});
+
+(async () => {
+  for (const url of ['address.txt', LIST]) {
+    const host = await read(url).catch(() => '');
+    if (SHAPE.test(host) && await alive(host)) {
+      document.getElementById('go').href = `https://${host}/`;
+      location.replace(`https://${host}/`);
+      return;
+    }
+  }
+  location.replace(SERVER);
+})();
+</script>
+<noscript><style>#state { display: none; }</style></noscript>
+</body>
+</html>
